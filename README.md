@@ -3,7 +3,7 @@
 Web AI berbasis **Flask** yang memprediksi apakah seorang penumpang akan **puas** atau **netral/tidak puas**, memakai dua model deep/machine learning — **Feedforward Neural Network (FNN)** dan **XGBoost** — lengkap dengan penjelasan **SHAP** dan simulasi "bagaimana kalau".
 
 > Tugas UAP Praktikum Machine Learning — Laboratorium Informatika, Universitas Muhammadiyah Malang.
-> **Live demo:** _(isi link deploy)_
+> **Live demo:** https://uap-ml-skyscore.streamlit.app/
 
 ## 1. Deskripsi Proyek
 **Latar belakang.** Kepuasan penumpang menentukan loyalitas dan reputasi maskapai. Maskapai mengumpulkan survei, tetapi sulit tahu *layanan mana* yang paling menentukan kepuasan. Proyek ini memprediksi kepuasan dari profil penumpang + 14 penilaian layanan, lalu menjelaskan alasannya.
