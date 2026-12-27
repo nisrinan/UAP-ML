@@ -14,10 +14,11 @@ Web AI berbasis **Flask** yang memprediksi apakah seorang penumpang akan **puas*
 
 ## 2. Instalasi & Menjalankan
 ```bash
-git clone <url-repo-ini> && cd skyscore
+git clone https://github.com/nisrinan/UAP-ML && cd UAP-ML
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt                       # cukup untuk menjalankan web
-python app.py                                         # buka http://localhost:5000
+python app.py                                         # versi Flask, buka http://localhost:5000
+streamlit run streamlit_app.py                        # versi Streamlit (live demo), buka http://localhost:8501
 ```
 **Melatih ulang model** (opsional): taruh `train.csv` & `test.csv` Kaggle di folder `data/`, lalu
 ```bash
@@ -26,7 +27,7 @@ python train.py          # latih FNN + XGBoost, buat grafik & SHAP
 python export_fnn.py     # ekspor bobot FNN ke numpy (web tidak butuh TensorFlow)
 cp reports/*.png static/reports/
 ```
-Deploy produksi: `gunicorn app:app` (lihat `Procfile`).
+Deploy: live demo memakai Streamlit Community Cloud dengan `streamlit_app.py`. Versi Flask bisa dijalankan dengan `gunicorn app:app` (lihat `Procfile`). Keduanya memakai fungsi prediksi yang sama, `analyze()` di `app.py`.
 
 ## 3. Deskripsi Model
 **Preprocessing (`features.py`, dipakai bersama oleh training & web):** buang `id` dan kolom indeks; `Gender`, `Customer Type`, `Type of Travel` → biner; `Class` → ordinal (Eco < Eco Plus < Business); `Arrival Delay` yang kosong (310 baris) diisi `Departure Delay` (korelasi 0,965); kolom kontinu di-standardisasi khusus FNN. Data train dibagi 80/20 (stratified) menjadi train/validasi; `test.csv` dipakai **hanya** untuk evaluasi akhir.
@@ -66,7 +67,8 @@ Deploy produksi: `gunicorn app:app` (lihat `Procfile`).
 
 ## 6. Struktur
 ```
-app.py            web Flask + API (/api/predict)
+app.py            web Flask + API (/api/predict) + fungsi analyze()
+streamlit_app.py  web Streamlit (live demo), memakai analyze() dari app.py
 features.py       preprocessing bersama (anti training-serving skew)
 nn_numpy.py       inferensi FNN murni numpy
 train.py          training, evaluasi, SHAP, grafik

@@ -57,12 +57,9 @@ def compare():
     return render_template("compare.html", m=METRICS)
 
 
-@app.route("/api/predict", methods=["POST"])
-def predict():
-    try:
-        X = F.encode(parse(request.get_json(force=True)))
-    except (ValueError, TypeError, KeyError) as e:
-        return jsonify(error=str(e)), 400
+def analyze(payload: dict) -> dict:
+    """Prediksi 2 model + SHAP + simulasi. Dipakai bersama oleh Flask dan streamlit_app.py."""
+    X = F.encode(parse(payload))
     px, pf = float(p_xgb(X)[0]), float(p_fnn(X)[0])
     # SHAP per-prediksi (TreeSHAP bawaan XGBoost): kontribusi tiap fitur pada log-odds
     contrib = booster.predict(xgb.DMatrix(X), pred_contribs=True)[0]
@@ -77,8 +74,16 @@ def predict():
         what_if.append({"feature": LABEL[c], "from": v, "to": v + 1, "delta": float(p_xgb(X2)[0]) - px})
     what_if = sorted(what_if, key=lambda r: -r["delta"])[:4]
     avg = (px + pf) / 2
-    return jsonify(xgb=px, fnn=pf, avg=avg, verdict="satisfied" if avg >= .5 else "dissatisfied",
-                   agree=(px >= .5) == (pf >= .5), base=float(contrib[-1]), shap=shap_rows, what_if=what_if)
+    return dict(xgb=px, fnn=pf, avg=avg, verdict="satisfied" if avg >= .5 else "dissatisfied",
+                agree=(px >= .5) == (pf >= .5), base=float(contrib[-1]), shap=shap_rows, what_if=what_if)
+
+
+@app.route("/api/predict", methods=["POST"])
+def predict():
+    try:
+        return jsonify(analyze(request.get_json(force=True)))
+    except (ValueError, TypeError, KeyError) as e:
+        return jsonify(error=str(e)), 400
 
 
 @app.route("/api/metrics")
