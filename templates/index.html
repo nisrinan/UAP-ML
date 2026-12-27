@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% block body %}
+<section class="hero"><h1>Apakah penumpang ini akan puas?</h1>
+<p>Isi data "boarding pass" di bawah. Dua model AI (FNN dan XGBoost) memprediksi secara langsung, lalu SHAP menjelaskan <i>kenapa</i> dan simulasi "bagaimana kalau" menunjukkan layanan mana yang paling berpengaruh.</p></section>
+<div class="wrap">
+<div class="card pass"><h2>Boarding Pass Penumpang</h2>
+<div class="presets"><span class="hint" style="margin:8px 6px 0 0">Contoh cepat:</span>
+<button data-p="biz">💼 Bisnis puas</button><button data-p="eco">🧳 Wisata, kecewa</button><button data-p="delay">⏱ Delay parah</button></div>
+<div class="grid2" style="margin-top:12px">
+<div><label>Gender</label><select id="Gender">{% for o in cat['Gender'] %}<option>{{o}}</option>{% endfor %}</select></div>
+<div><label>Tipe pelanggan</label><select id="Customer Type">{% for o in cat['Customer Type'] %}<option>{{o}}</option>{% endfor %}</select></div>
+<div><label>Usia</label><input type="number" id="Age" value="35" min="7" max="85"></div>
+<div><label>Tipe perjalanan</label><select id="Type of Travel">{% for o in cat['Type of Travel'] %}<option>{{o}}</option>{% endfor %}</select></div>
+<div><label>Kelas kabin</label><select id="Class">{% for o in cat['Class'] %}<option>{{o}}</option>{% endfor %}</select></div>
+<div><label>Jarak terbang (mil)</label><input type="number" id="Flight Distance" value="1200" min="30" max="5000"></div>
+<div><label>Delay berangkat (menit)</label><input type="number" id="Departure Delay in Minutes" value="0" min="0" max="1600"></div>
+<div><label>Delay tiba (menit)</label><input type="number" id="Arrival Delay in Minutes" value="0" min="0" max="1600"></div></div>
+<div class="sec"><h2>Penilaian Layanan <span class="hint">(0 = tidak relevan, 1 = buruk, 5 = sangat baik)</span></h2>
+{% for r in ratings %}<div class="rate"><label style="margin:0">{{label[r]}}</label><input type="range" min="0" max="5" value="3" id="{{r}}"><span class="v">3</span></div>{% endfor %}</div></div>
+
+<div class="sticky"><div class="card"><h2>Hasil Prediksi</h2>
+<div class="gauge"><svg viewBox="0 0 200 128"><path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#0d1730" stroke-width="16" stroke-linecap="round"/>
+<path id="arc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#3ddc97" stroke-width="16" stroke-linecap="round" stroke-dasharray="0 252"/>
+<text id="gp" x="100" y="92" text-anchor="middle" font-size="34" font-weight="800" fill="#e8eefc">–</text><text x="100" y="124" text-anchor="middle" font-size="9" fill="#8fa2c8">PELUANG PUAS (rata-rata 2 model)</text></svg>
+<div class="verdict" id="vd">Menghitung…</div><div class="sub" id="ag"></div></div>
+<div class="models"><div class="m"><small>XGBoost</small><div class="pct" id="px">–</div><div class="bar"><i id="bx" style="width:0"></i></div></div>
+<div class="m"><small>Feedforward NN</small><div class="pct" id="pf">–</div><div class="bar"><i id="bf" style="width:0"></i></div></div></div>
+<div id="warn"></div>
+<h2 style="margin-top:6px">Kenapa? (SHAP)</h2><div class="hint">Hijau mendorong ke "puas", merah mendorong ke "tidak puas". Berdasarkan XGBoost.</div><div class="shap" id="shap"></div>
+<h2 style="margin-top:20px">Bagaimana kalau…</h2><div class="hint">Kenaikan peluang puas jika satu layanan naik 1 poin.</div><div id="wi"></div></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const CAT=["Gender","Customer Type","Type of Travel","Class"],NUM=["Age","Flight Distance","Departure Delay in Minutes","Arrival Delay in Minutes"],RAT={{ ratings|tojson }};
+const PRE={biz:{"Gender":"Male","Customer Type":"Loyal Customer","Type of Travel":"Business travel","Class":"Business","Age":42,"Flight Distance":2500,"Departure Delay in Minutes":0,"Arrival Delay in Minutes":0,r:[4,4,4,4,4,5,4,5,5,5,5,5,5,5]},
+eco:{"Gender":"Female","Customer Type":"disloyal Customer","Type of Travel":"Personal Travel","Class":"Eco","Age":24,"Flight Distance":600,"Departure Delay in Minutes":0,"Arrival Delay in Minutes":0,r:[2,3,2,3,2,2,2,2,3,2,3,3,3,2]},
+delay:{"Gender":"Male","Customer Type":"Loyal Customer","Type of Travel":"Business travel","Class":"Eco","Age":50,"Flight Distance":900,"Departure Delay in Minutes":240,"Arrival Delay in Minutes":255,r:[3,3,3,3,3,3,3,3,3,3,3,3,3,3]}};
+function payload(){const p={};CAT.concat(NUM).forEach(k=>p[k]=$(k).value);RAT.forEach(k=>p[k]=$(k).value);return p}
+function apply(o){CAT.concat(NUM).forEach(k=>$(k).value=o[k]);RAT.forEach((k,i)=>{$(k).value=o.r[i];$(k).nextElementSibling.textContent=o.r[i]});go()}
+document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>apply(PRE[b.dataset.p]));
+RAT.forEach(k=>$(k).addEventListener('input',e=>e.target.nextElementSibling.textContent=e.target.value));
+let t;document.querySelectorAll('select,input').forEach(e=>e.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(go,180)}));
+const pc=v=>(v*100).toFixed(1)+"%";
+async function go(){
+ const r=await fetch('/api/predict',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload())});
+ const d=await r.json(); if(d.error){$('vd').textContent=d.error;return}
+ const good=d.avg>=.5; $('gp').textContent=Math.round(d.avg*100)+"%";
+ $('arc').setAttribute('stroke-dasharray',(d.avg*251).toFixed(1)+' 252');$('arc').setAttribute('stroke',good?'#3ddc97':'#ff6b6b');
+ $('vd').textContent=good?'Puas 😊':'Netral / Tidak puas 😕';$('vd').className='verdict '+(good?'good':'bad');
+ $('ag').textContent=d.agree?'Kedua model sepakat.':'⚠ Kedua model berbeda pendapat — kasus ini batas (borderline).';
+ $('px').textContent=pc(d.xgb);$('pf').textContent=pc(d.fnn);$('bx').style.width=d.xgb*100+'%';$('bf').style.width=d.fnn*100+'%';
+ const mx=Math.max(...d.shap.map(s=>Math.abs(s.shap)));
+ $('shap').innerHTML=d.shap.map(s=>{const w=Math.abs(s.shap)/mx*50,pos=s.shap>0;
+  return `<div class="row"><span>${s.feature}</span><div class="track"><div class="mid"></div><div class="b ${pos?'pos':'neg'}" style="${pos?'left:50%':'right:50%'};width:${w}%" title="${s.shap.toFixed(2)}"></div></div></div>`}).join('');
+ $('wi').innerHTML=d.what_if.length?d.what_if.map(w=>`<div class="wi"><span>${w.feature}: ${w.from} → ${w.to}</span><b>${w.delta>=0?'+':''}${(w.delta*100).toFixed(1)} poin</b></div>`).join(''):'<div class="hint">Semua layanan sudah maksimal.</div>';
+ const allz=RAT.every(k=>$(k).value==0);$('warn').innerHTML=allz?'<div class="warn">Semua rating 0 tidak realistis; model dilatih pada data yang rata-rata terisi 1–5.</div>':'';
+}
+go();
+</script>{% endblock %}

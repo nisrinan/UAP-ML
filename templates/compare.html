@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block body %}
+{% set fk = m.final %}
+<section class="hero"><h1>Perbandingan FNN vs XGBoost</h1>
+<p>Dilatih pada {{ "{:,}".format(m.n_train) }} data, divalidasi pada {{ "{:,}".format(m.n_val) }} data, dan diuji pada {{ "{:,}".format(m.n_test) }} data test terpisah. Kedua model sepakat pada {{ (m.agreement_test*100)|round(2) }}% prediksi test.</p></section>
+<div class="pad">
+<div class="card"><h2>Metrik pada Data Test</h2>
+<table><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr>
+{% for name, r in m.results.items() %}<tr class="{{ 'win' if name in fk.values() }}"><td>{{ name }}</td>
+{% for k in ['accuracy','precision','recall','f1','roc_auc'] %}<td>{{ '%.4f'|format(r.test[k]) }}</td>{% endfor %}</tr>{% endfor %}</table>
+<p class="hint">Baris hijau = model final yang dipakai di web.</p></div>
+<div class="imgs"><img src="/static/reports/model_comparison.png" alt="perbandingan"><img src="/static/reports/confusion_matrices.png" alt="confusion"><img src="/static/reports/fnn_learning_curves.png" alt="kurva belajar"></div>
+<div class="card"><h2>Fitur Paling Berpengaruh (SHAP, XGBoost)</h2><div class="imgs"><img src="/static/reports/shap_summary.png" alt="shap summary"><img src="/static/reports/shap_bar.png" alt="shap bar"></div></div>
+<div class="card"><h2>Eksplorasi Data</h2><div class="imgs"><img src="/static/reports/eda_overview.png" alt="eda"><img src="/static/reports/eda_correlation.png" alt="korelasi"></div></div>
+</div>{% endblock %}

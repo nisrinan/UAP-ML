@@ -1,0 +1,6 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkyScore — Prediksi Kepuasan Penumpang</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><header><div class="brand">✈ Sky<b>Score</b></div>
+<nav><a href="/" class="{{ 'on' if request.path=='/' }}">Prediksi</a><a href="/compare" class="{{ 'on' if request.path=='/compare' }}">Perbandingan Model</a></nav></header>
+{% block body %}{% endblock %}
+<footer>SkyScore · FNN vs XGBoost · Dataset: Airline Passenger Satisfaction (Kaggle) · Praktikum Machine Learning UMM</footer></body></html>

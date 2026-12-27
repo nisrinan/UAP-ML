@@ -1,0 +1,12 @@
+# Dataset (tidak ikut di-commit)
+data/
+train.csv
+test.csv
+
+# Lingkungan & cache Python
+.venv/
+__pycache__/
+*.pyc
+
+# File otomatis ekstensi VS Code, bukan bagian proyek
+.github/modernize/
